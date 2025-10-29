@@ -1,0 +1,205 @@
+#include <iostream>
+#include <string>
+using namespace std;
+
+struct Book {
+    int bookID;
+    string title, author, status;
+    Book* next;
+
+    Book(int id, string t, string a, string s = "Available") {
+        bookID = id;
+        title = t;
+        author = a;
+        status = s;
+        next = nullptr;
+    }
+};
+
+struct Transaction {
+    int bookID;
+    string action; // "Issue" or "Return"
+    Transaction* next;
+
+    Transaction(int id, string act) {
+        bookID = id;
+        action = act;
+        next = nullptr;
+    }
+};
+
+class Library {
+private:
+    Book* head;
+    Transaction* top; // Stack top
+
+public:
+    Library() {
+        head = nullptr;
+        top = nullptr;
+    }
+
+    void insertBook(int id, string title, string author) {
+        Book* newBook = new Book(id, title, author);
+        newBook->next = head;
+        head = newBook;
+        cout << " Book added successfully!\n";
+    }
+
+    void deleteBook(int id) {
+        if (!head) {
+            cout << " Library is empty.\n";
+            return;
+        }
+
+        Book* temp = head;
+        Book* prev = nullptr;
+
+        while (temp && temp->bookID != id) {
+            prev = temp;
+            temp = temp->next;
+        }
+
+        if (!temp) {
+            cout << " Book not found!\n";
+            return;
+        }
+
+        if (!prev)
+            head = temp->next;
+        else
+            prev->next = temp->next;
+
+        delete temp;
+        cout << " Book deleted successfully!\n";
+    }
+
+    void searchBook(int id) {
+        Book* temp = head;
+        while (temp) {
+            if (temp->bookID == id) {
+                cout << "\n Book Found:\n";
+                cout << "ID: " << temp->bookID
+                     << "\nTitle: " << temp->title
+                     << "\nAuthor: " << temp->author
+                     << "\nStatus: " << temp->status << endl;
+                return;
+            }
+            temp = temp->next;
+        }
+        cout << " Book not found!\n";
+    }
+
+    void display() {
+        if (!head) {
+            cout << " No books in library.\n";
+            return;
+        }
+        for (Book* p = head; p; p = p->next)
+            cout << "[" << p->bookID << "] " << p->title
+                 << " - " << p->author << " (" << p->status << ")\n";
+    }
+
+    void issueBook(int id) { changeStatus(id, "Issued", "Issue"); }
+    void returnBook(int id) { changeStatus(id, "Available", "Return"); }
+
+    void undo() {
+        if (!top) {
+            cout << " Nothing to undo.\n";
+            return;
+        }
+        Transaction* t = top;
+        top = top->next;
+        for (Book* p = head; p; p = p->next) {
+            if (p->bookID == t->bookID) {
+                p->status = (t->action == "Issue" ? "Available" : "Issued");
+                cout << " Undo successful: " << t->action
+                     << " reverted for Book ID " << p->bookID << "\n";
+                break;
+            }
+        }
+        delete t;
+    }
+
+    void viewTrans() {
+        if (!top) {
+            cout << " No transactions.\n";
+            return;
+        }
+        for (Transaction* t = top; t; t = t->next)
+            cout << "Book ID: " << t->bookID << " - " << t->action << "\n";
+    }
+
+private:
+    void push(int id, string act) {
+        Transaction* t = new Transaction(id, act);
+        t->next = top;
+        top = t;
+    }
+
+    void changeStatus(int id, string newStatus, string act) {
+        for (Book* p = head; p; p = p->next) {
+            if (p->bookID == id) {
+                if (p->status == newStatus) {
+                    cout << " Already " << newStatus << ".\n";
+                    return;
+                }
+                p->status = newStatus;
+                push(id, act);
+                cout << "done " << act << " done successfully!\n";
+                return;
+            }
+        }
+        cout << " Book not found!\n";
+    }
+};
+
+int main() {
+    Library L;
+    int ch, id;
+    string title, author;
+
+    while (true) {
+        cout << "\n1.Insert 2.Delete 3.Search 4.Show 5.Issue 6.Return 7.Undo 8.Trans 9.Exit\nChoice: ";
+        cin >> ch;
+        if (ch == 9) break;
+
+        switch (ch) {
+            case 1:
+                cout << "ID: "; cin >> id;
+                cin.ignore();
+                cout << "Title: "; getline(cin, title);
+                cout << "Author: "; getline(cin, author);
+                L.insertBook(id, title, author);
+                break;
+            case 2:
+                cout << "ID: "; cin >> id;
+                L.deleteBook(id);
+                break;
+            case 3:
+                cout << "ID: "; cin >> id;
+                L.searchBook(id);
+                break;
+            case 4:
+                L.display();
+                break;
+            case 5:
+                cout << "ID: "; cin >> id;
+                L.issueBook(id);
+                break;
+            case 6:
+                cout << "ID: "; cin >> id;
+                L.returnBook(id);
+                break;
+            case 7:
+                L.undo();
+                break;
+            case 8:
+                L.viewTrans();
+                break;
+            default:
+                cout << " Invalid choice.\n";
+        }
+    }
+    cout << " Exiting Library System...\n";
+}
